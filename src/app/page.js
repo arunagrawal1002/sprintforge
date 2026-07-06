@@ -1,17 +1,43 @@
-// Placeholder landing page. Built out fully in the next stage
-// (feat: landing page + input UI) per PROJECT.md build stage 2.
+import { Nav } from '@/components/ui/Nav';
+import { Hero } from '@/components/landing/Hero';
+import { StepCard } from '@/components/ui/Card';
+
+const STEPS = [
+  {
+    number: '01',
+    title: 'Describe the feature',
+    description: 'Plain language. No template to fill in, no ticket format to learn.',
+  },
+  {
+    number: '02',
+    title: 'Get pressure-tested',
+    description: 'SprintForge asks what matters, flags conflicts, and shows the impact before it generates anything.',
+  },
+  {
+    number: '03',
+    title: 'Ship a sprint-ready plan',
+    description: 'Epic, stories, sub-tasks, effort, dependencies, priority, and sprint dates — in seconds.',
+  },
+];
+
 export default function Home() {
   return (
-    <main style={{ maxWidth: 880, margin: '0 auto', padding: '96px 32px' }}>
-      <p style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '0.1em', color: 'var(--tx-tertiary)', textTransform: 'uppercase' }}>
-        AI-powered sprint planning
-      </p>
-      <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 40, marginTop: 12 }}>
-        SprintForge
-      </h1>
-      <p style={{ color: 'var(--tx-secondary)', marginTop: 8 }}>
-        Scaffold stage. Landing page and input UI build out next.
-      </p>
-    </main>
+    <>
+      <Nav />
+      <Hero />
+
+      <div className="max-w-[880px] mx-auto px-8">
+        <div className="border-t border-bd" />
+      </div>
+
+      <section className="max-w-[880px] mx-auto px-8 py-16">
+        <h2 className="font-display font-bold text-xl mb-8">How it works</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {STEPS.map((step) => (
+            <StepCard key={step.number} {...step} />
+          ))}
+        </div>
+      </section>
+    </>
   );
 }
