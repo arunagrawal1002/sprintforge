@@ -131,6 +131,7 @@ export default function PlanPage() {
         priorityModel: config.priorityModel,
         teamSize: config.teamSize,
         sprintCapacity: config.sprintCapacity,
+        sprintDuration: config.sprintDuration,
       }),
     })
       .then(async (res) => {
@@ -158,6 +159,7 @@ export default function PlanPage() {
           priorityModel: config.priorityModel,
           teamSize: config.teamSize,
           sprintCapacity: config.sprintCapacity,
+          sprintDuration: config.sprintDuration,
         }),
       });
       const data = await res.json();

@@ -11,12 +11,10 @@ import { epicToMarkdown } from '../output/exportMarkdown';
 // Story -> Sub-task, Not In Scope, and the action bar. PROJECT.md §5, §6.
 //
 // hasSprintData gates whether stories render inside SprintGroup wrappers.
-// Sprint assignment is Sprint Allocator output (next build stage) — until
-// then every story renders flat, and this component switches to the
-// grouped view automatically once story.sprint starts showing up, with
-// no changes needed here.
+// Now that the logic layer (src/logic/runLogicLayer.js) assigns
+// story.sprint, this switches to the grouped view automatically.
 export function OutputPanel({ data, priorityModel, sprintCapacity, feedback, onFeedback, onRefresh, isRefreshing }) {
-  const { category, epic } = data;
+  const { category, epic, sprintWarnings = [] } = data;
 
   const inScopeStories = epic.stories.filter((s) => s.moscow_classification !== "Won't Have");
   const notInScopeStories = epic.stories.filter((s) => s.moscow_classification === "Won't Have");
@@ -47,6 +45,12 @@ export function OutputPanel({ data, priorityModel, sprintCapacity, feedback, onF
     <div>
       <EpicCard epic={epic} category={category} priorityModel={priorityModel} />
 
+      {sprintWarnings.map((warning, i) => (
+        <div key={i} className="border border-bd-strong rounded-md bg-sf-raised px-3 py-2 mb-3">
+          <p className="font-body text-xs text-tx-secondary">{warning.message}</p>
+        </div>
+      ))}
+
       {hasSprintData
         ? sprintGroups.map((group) => (
             <SprintGroup
@@ -59,6 +63,12 @@ export function OutputPanel({ data, priorityModel, sprintCapacity, feedback, onF
             />
           ))
         : inScopeStories.map((story) => <StoryCard key={story.id} story={story} />)}
+
+      {hasSprintData && (
+        <p className="font-mono text-[10px] text-tx-tertiary mt-1">
+          Sprint dates projected from today. Adjust to your actual sprint calendar.
+        </p>
+      )}
 
       <NotInScope stories={notInScopeStories} />
 
