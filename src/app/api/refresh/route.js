@@ -57,7 +57,7 @@ export async function POST(request) {
         sprint_count: epic.sprintCount,
         category,
         refreshed_from: refreshedFrom ?? null,
-        prd_output: epic.prd,
+        prd_output: { name: epic.name, ...epic.prd }, // epic.name has no dedicated column - nested here since it's PRD-adjacent metadata
         tasks_output: epic.stories,
         sprint_plan: sprintPlan,
       })

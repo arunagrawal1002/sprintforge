@@ -11,9 +11,22 @@ import { epicToMarkdown } from '../output/exportMarkdown';
 // Story -> Sub-task, Not In Scope, and the action bar. PROJECT.md §5, §6.
 //
 // hasSprintData gates whether stories render inside SprintGroup wrappers.
-// Now that the logic layer (src/logic/runLogicLayer.js) assigns
-// story.sprint, this switches to the grouped view automatically.
-export function OutputPanel({ data, priorityModel, sprintCapacity, feedback, onFeedback, onRefresh, isRefreshing }) {
+// Sprint assignment is Sprint Allocator output, so this switches to the
+// grouped view automatically once story.sprint is populated.
+//
+// readOnly (admin RunDetail, src/components/admin/RunDetail.jsx): hides
+// the action bar entirely and shows the recorded feedback as a static
+// tag instead of a submit control - admin is a viewer, not an actor.
+export function OutputPanel({
+  data,
+  priorityModel,
+  sprintCapacity,
+  feedback,
+  onFeedback,
+  onRefresh,
+  isRefreshing,
+  readOnly = false,
+}) {
   const { category, epic, sprintWarnings = [] } = data;
 
   const inScopeStories = epic.stories.filter((s) => s.moscow_classification !== "Won't Have");
@@ -72,13 +85,22 @@ export function OutputPanel({ data, priorityModel, sprintCapacity, feedback, onF
 
       <NotInScope stories={notInScopeStories} />
 
-      <ActionBar
-        markdown={markdown}
-        feedback={feedback}
-        onFeedback={onFeedback}
-        onRefresh={onRefresh}
-        isRefreshing={isRefreshing}
-      />
+      {readOnly ? (
+        <div className="flex items-center gap-2 px-3.5 py-2.5 bg-sf-surface border border-bd rounded-lg shadow-xs mt-4">
+          <span className="font-mono text-[10px] text-tx-tertiary uppercase">Feedback:</span>
+          <span className="font-body text-xs text-tx-secondary">
+            {feedback === 'positive' ? '👍 Positive' : feedback === 'negative' ? '👎 Negative' : 'None recorded'}
+          </span>
+        </div>
+      ) : (
+        <ActionBar
+          markdown={markdown}
+          feedback={feedback}
+          onFeedback={onFeedback}
+          onRefresh={onRefresh}
+          isRefreshing={isRefreshing}
+        />
+      )}
     </div>
   );
 }
