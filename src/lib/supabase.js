@@ -8,12 +8,18 @@ const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 if (!supabaseUrl || !supabaseAnonKey) {
-  // Don't throw at import time in dev — allows scaffold/build to run before
-  // .env.local is populated. Real calls will fail loudly and clearly instead.
+  // createClient() throws immediately on a missing/invalid URL, which
+  // would crash the build and every route that imports this module
+  // before .env.local is populated. Fall back to a syntactically valid
+  // placeholder so the app builds and runs — real queries against it
+  // will fail with a clear connection error rather than a build crash.
   console.warn(
     '[supabase] NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY is missing. ' +
-    'Set them in .env.local (see .env.example).'
+    'Set them in .env.local (see .env.example). Using a placeholder client until then.'
   );
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+export const supabase = createClient(
+  supabaseUrl || 'https://placeholder.supabase.co',
+  supabaseAnonKey || 'placeholder-anon-key'
+);

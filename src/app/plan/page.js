@@ -19,10 +19,9 @@ import { MAX_RESOLUTION_ROUNDS } from '@/logic/constants';
 // Main tool screen (/plan). PROJECT.md §10 "User Journey":
 //   input -> chat -> conflict (conditional) -> generating -> output
 //
-// This build stage completes the pipeline end to end. Story points,
-// dependencies, priority, and sprint assignment (the logic layer) are
-// still pending — the next build stage assigns those; output components
-// already render defensively around their absence.
+// Full pipeline, database-backed: every generate/refresh call inserts a
+// run into Supabase (src/app/api/generate, src/app/api/refresh) and the
+// returned runId is used for the feedback PATCH and for refreshedFrom.
 export default function PlanPage() {
   const runState = useRunState();
   const chat = useClarificationChat();
@@ -102,6 +101,7 @@ export default function PlanPage() {
   function handleStartOver() {
     chat.reset();
     setConflicts([]);
+    setFeedback(null);
     hasStartedGeneration.current = false;
     runState.startOver();
   }
@@ -121,13 +121,17 @@ export default function PlanPage() {
     hasStartedGeneration.current = true;
     setGenerationError(null);
 
-    const { config, clarifiedIntent } = runState.runData;
+    const { config, clarifiedIntent, category } = runState.runData;
 
     fetch('/api/generate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        featureInput: config.featureInput,
         clarifiedIntent,
+        clarificationChat: chat.history,
+        clarificationConflicts: conflicts,
+        category,
         priorityModel: config.priorityModel,
         teamSize: config.teamSize,
         sprintCapacity: config.sprintCapacity,
@@ -138,6 +142,7 @@ export default function PlanPage() {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Generation failed.');
         runState.goToOutput(data);
+        runState.updateRunData({ runId: data.runId });
       })
       .catch((err) => {
         setGenerationError(err.message);
@@ -148,28 +153,52 @@ export default function PlanPage() {
 
   async function handleRefresh() {
     setIsRefreshing(true);
-    const { config, clarifiedIntent } = runState.runData;
+    const { config, clarifiedIntent, runId } = runState.runData;
 
     try {
       const res = await fetch('/api/refresh', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          featureInput: config.featureInput,
           clarifiedIntent,
+          clarificationChat: chat.history,
+          clarificationConflicts: conflicts,
           priorityModel: config.priorityModel,
           teamSize: config.teamSize,
           sprintCapacity: config.sprintCapacity,
           sprintDuration: config.sprintDuration,
+          refreshedFrom: runId ?? null,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Refresh failed.');
-      runState.updateRunData({ result: data });
+      runState.updateRunData({ result: data, runId: data.runId });
       setFeedback(null);
     } catch (err) {
       setGenerationError(err.message);
     } finally {
       setIsRefreshing(false);
+    }
+  }
+
+  // Optimistic — one vote per run, a later vote overwrites. PROJECT.md §6.
+  async function handleFeedback(type) {
+    const previous = feedback;
+    setFeedback(type);
+    const { runId } = runState.runData;
+    if (!runId) return; // Supabase wasn't reachable at generation time - nothing to persist against.
+
+    try {
+      const res = await fetch('/api/feedback', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ runId, feedback: type }),
+      });
+      if (!res.ok) throw new Error('Feedback failed to save.');
+    } catch (err) {
+      console.error('[feedback]', err.message);
+      setFeedback(previous);
     }
   }
 
@@ -252,7 +281,7 @@ export default function PlanPage() {
             priorityModel={runState.runData.config.priorityModel}
             sprintCapacity={runState.runData.config.sprintCapacity}
             feedback={feedback}
-            onFeedback={setFeedback}
+            onFeedback={handleFeedback}
             onRefresh={handleRefresh}
             isRefreshing={isRefreshing}
           />

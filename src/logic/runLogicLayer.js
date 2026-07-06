@@ -103,5 +103,5 @@ export function runLogicLayer({ category, epic, priorityModel, sprintCapacity, s
     sprintCount: sprint_count,
   };
 
-  return { category, epic: enrichedEpic, sprintWarnings: warnings };
+  return { category, epic: enrichedEpic, sprintWarnings: warnings, sprintPlan: sprints };
 }
